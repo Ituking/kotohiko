@@ -1,0 +1,68 @@
+# Contributing
+
+Rules for branches, pull requests, releases, and deployment in this repository.
+
+## Branches
+
+| Branch | Purpose | Created from | Merges into |
+| --- | --- | --- | --- |
+| `main` | Production. Every push deploys and creates a release. | — | — |
+| `develop` | Integration branch. Default branch. | — | `main` (release PR) |
+| `feature/*` | New features, fixes, and chores. | `develop` | `develop` |
+| `hotfix/*` | Urgent fixes for production. | `main` | `main` |
+
+- Do not push directly to `main` or `develop`. Always open a pull request.
+- Delete branches after they are merged.
+
+## Pull Requests
+
+- Fill in the PR template.
+- Use [Conventional Commits](https://www.conventionalcommits.org/) prefixes in commit messages and PR titles (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `ci:`).
+- Merge only after the **CI** workflow (`npm run check` and `npm test`) passes.
+  This is not enforced by branch protection, so check it before merging.
+
+## Releases
+
+A release is a pull request from `develop` into `main`.
+
+1. Open a PR from `develop` into `main`. Title it `release: <short summary>`.
+2. Add a label to choose the version bump. Without a label, the patch version goes up.
+
+   | Label | Example |
+   | --- | --- |
+   | (none) | `v0.1.0` → `v0.1.1` |
+   | `release:minor` | `v0.1.0` → `v0.2.0` |
+   | `release:major` | `v0.1.0` → `v1.0.0` |
+
+3. Wait for CI to pass, then merge.
+4. After the merge, two workflows run on `main`:
+   - **Deploy** applies D1 migrations and deploys the Worker to Cloudflare Workers.
+   - **Release** creates the `vX.Y.Z` tag and a GitHub Release with generated release notes.
+
+## Hotfixes
+
+1. Create `hotfix/<name>` from `main`.
+2. Open a PR into `main`, wait for CI, and merge. This deploys and creates a patch release.
+3. Open a PR from `main` into `develop` so `develop` gets the fix too.
+
+## Manual Deploy
+
+Run the **Deploy** workflow from the GitHub Actions tab ("Run workflow").
+It always deploys `main`.
+
+## Database
+
+- Schema changes go in `migrations/` as new numbered SQL files. The Deploy workflow applies them before deploying.
+
+## Secrets
+
+GitHub Actions secrets:
+
+| Secret | Used by |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Deploy |
+
+`CLOUDFLARE_API_TOKEN` needs the "Edit Cloudflare Workers" template permissions plus **D1: Edit** (for `wrangler d1 migrations apply`).
+
+Secrets the Worker reads at runtime are set with `npx wrangler secret put <NAME>`, not in GitHub.
+List each one here when you add it.
