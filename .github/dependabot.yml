@@ -1,0 +1,35 @@
+version: 2
+updates:
+  # GitHub Actions（SHA 固定の uses: も # vX.Y.Z コメントごと更新される）
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # npm パッケージ
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    commit-message:
+      prefix: chore
+      include: scope
+    open-pull-requests-limit: 5
+    groups:
+      # マイナー・パッチ更新は1つの PR にまとめる（メジャー更新は個別 PR）
+      npm-minor-patch:
+        update-types: [minor, patch]
