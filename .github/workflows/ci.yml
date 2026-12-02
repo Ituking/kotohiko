@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [develop, main]
 
-# 同じ PR で新しい push があったら、古い実行は止める
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
