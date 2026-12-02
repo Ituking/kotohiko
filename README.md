@@ -2,7 +2,7 @@
 
 A Cloudflare Worker that forwards your own posts on X to Bluesky.
 
-The name comes from Japanese: *koto* (言) means "words", and *hiko* (彦) comes from *yamabiko* (山彦), the spirit of the mountains that sends your voice back as an echo. Your words, echoed on another network.
+The name comes from Japanese: _koto_ (言) means "words", and _hiko_ (彦) comes from _yamabiko_ (山彦), the spirit of the mountains that sends your voice back as an echo. Your words, echoed on another network.
 
 > [!NOTE]
 > Work in progress. Nothing is implemented yet.
