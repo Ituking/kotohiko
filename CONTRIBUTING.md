@@ -52,12 +52,12 @@ It always deploys `main`.
 
 ## Development
 
-| Command                   | What it does                                                       |
-| ------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`             | Runs the Worker locally with `wrangler dev`.                       |
-| `npm run check`           | Type-checks with `tsc` and lints and checks formatting with Biome. |
-| `npm test`                | Runs the tests with Vitest inside the Workers runtime.             |
-| `npx biome check --write` | Fixes formatting and safe lint issues.                             |
+| Command                   | What it does                                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Runs the Worker locally with `wrangler dev`.                                                                                            |
+| `npm run check`           | Type-checks with `tsc`, lints and checks formatting with Biome, and fails if code or config has comments (`scripts/check-comments.ts`). |
+| `npm test`                | Runs the tests with Vitest inside the Workers runtime.                                                                                  |
+| `npx biome check --write` | Fixes formatting and safe lint issues.                                                                                                  |
 
 After changing `wrangler.jsonc`, run `npm run types` and commit the updated `worker-configuration.d.ts`.
 
