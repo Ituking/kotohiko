@@ -9,7 +9,7 @@
     "dev": "cf dev",
     "deploy": "cf deploy",
     "types": "cf workers types",
-    "check": "cf workers types && tsc && biome check && node scripts/check-comments.ts",
+    "check": "cf workers types && tsc && biome check && node scripts/check-comments.ts && node scripts/check-cf.ts",
     "test": "vitest run"
   },
   "dependencies": {

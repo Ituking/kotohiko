@@ -52,12 +52,12 @@ It always deploys `main`.
 
 ## Development
 
-| Command                   | What it does                                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Runs the Worker locally with `cf dev`.                                                                                                  |
-| `npm run check`           | Type-checks with `tsc`, lints and checks formatting with Biome, and fails if code or config has comments (`scripts/check-comments.ts`). |
-| `npm test`                | Runs the tests with Vitest inside the Workers runtime.                                                                                  |
-| `npx biome check --write` | Fixes formatting and safe lint issues.                                                                                                  |
+| Command                   | What it does                                                                                                                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Runs the Worker locally with `cf dev`.                                                                                                                                                                              |
+| `npm run check`           | Type-checks with `tsc`, lints and checks formatting with Biome, fails if code or config has comments (`scripts/check-comments.ts`), and fails if the project uses Wrangler instead of `cf` (`scripts/check-cf.ts`). |
+| `npm test`                | Runs the tests with Vitest inside the Workers runtime.                                                                                                                                                              |
+| `npx biome check --write` | Fixes formatting and safe lint issues.                                                                                                                                                                              |
 
 The Worker is configured in `cloudflare.config.ts` and managed with the [`cf` CLI](https://developers.cloudflare.com/cf/).
 `npm run types` writes the Worker types to `.cloudflare/types/`, which is not committed. `npm run check` regenerates them.
