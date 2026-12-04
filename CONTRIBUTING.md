@@ -50,6 +50,15 @@ A release is a pull request from `develop` into `main`.
 Run the **Deploy** workflow from the GitHub Actions tab ("Run workflow").
 It always deploys `main`.
 
+## Database
+
+The Worker stores forwarded posts and the last seen X post ID in the D1 database `kotohiko` (binding `DB`).
+
+- Schema changes go in `migrations/` as new numbered SQL files.
+- The Deploy workflow applies them to the production database with `cf d1 migrations apply` before deploying.
+  Unlike Wrangler, `cf d1 migrations apply` targets the remote database unless you pass `--local`.
+- Tests apply the migrations to a local database automatically.
+
 ## Development
 
 | Command                   | What it does                                                                                                                                                                                                        |
@@ -71,7 +80,21 @@ GitHub Actions secrets:
 | `CLOUDFLARE_API_TOKEN`  | Deploy  |
 | `CLOUDFLARE_ACCOUNT_ID` | Deploy  |
 
-`CLOUDFLARE_API_TOKEN` needs the "Edit Cloudflare Workers" template permissions.
+`CLOUDFLARE_API_TOKEN` needs the "Edit Cloudflare Workers" template permissions plus **D1: Edit** (for `cf d1 migrations apply`).
+
+GitHub Actions variables:
+
+| Variable         | Used by | Value                                               |
+| ---------------- | ------- | --------------------------------------------------- |
+| `D1_DATABASE_ID` | Deploy  | The ID of the D1 database `kotohiko` (`cf d1 list`) |
 
 Secrets the Worker reads at runtime are set with `npx wrangler secret put <NAME> --name kotohiko`, not in GitHub. `cf` cannot set a single secret yet.
-List each one here when you add it.
+
+| Secret               | Value                                                             |
+| -------------------- | ----------------------------------------------------------------- |
+| `X_USER_ID`          | Your numeric X user ID                                            |
+| `SOCIALDATA_API_KEY` | Your [SocialData](https://socialdata.tools/) API key              |
+| `BSKY_HANDLE`        | Your Bluesky handle, e.g. `you.bsky.social`                       |
+| `BSKY_APP_PASSWORD`  | A Bluesky [app password](https://bsky.app/settings/app-passwords) |
+
+List each new one here when you add it.
