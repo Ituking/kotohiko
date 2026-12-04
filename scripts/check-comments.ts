@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { findScriptComments, findYamlComments } from "./comments.ts";
 
-const GENERATED = new Set(["worker-configuration.d.ts", "package-lock.json"]);
+const GENERATED = new Set(["package-lock.json"]);
 
 const files = execFileSync(
   "git",
