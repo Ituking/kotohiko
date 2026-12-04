@@ -16,3 +16,6 @@ npm-debug.log*
 
 # cloudflare
 .wrangler/
+
+# local tool config
+.serena/

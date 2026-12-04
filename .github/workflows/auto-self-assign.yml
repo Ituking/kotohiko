@@ -1,0 +1,25 @@
+name: Auto self assign
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  self-assign:
+    name: Self assign
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.actor != 'dependabot[bot]'
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - name: Self assign
+        run: gh pr edit "$PR_NUMBER" --add-assignee "$ACTOR"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.number }}
+          ACTOR: ${{ github.actor }}

@@ -4,12 +4,12 @@ Rules for branches, pull requests, releases, and deployment in this repository.
 
 ## Branches
 
-| Branch | Purpose | Created from | Merges into |
-| --- | --- | --- | --- |
-| `main` | Production. Every push deploys and creates a release. | — | — |
-| `develop` | Integration branch. Default branch. | — | `main` (release PR) |
-| `feature/*` | New features, fixes, and chores. | `develop` | `develop` |
-| `hotfix/*` | Urgent fixes for production. | `main` | `main` |
+| Branch      | Purpose                                               | Created from | Merges into         |
+| ----------- | ----------------------------------------------------- | ------------ | ------------------- |
+| `main`      | Production. Every push deploys and creates a release. | —            | —                   |
+| `develop`   | Integration branch. Default branch.                   | —            | `main` (release PR) |
+| `feature/*` | New features, fixes, and chores.                      | `develop`    | `develop`           |
+| `hotfix/*`  | Urgent fixes for production.                          | `main`       | `main`              |
 
 - Do not push directly to `main` or `develop`. Always open a pull request.
 - Delete branches after they are merged.
@@ -28,15 +28,15 @@ A release is a pull request from `develop` into `main`.
 1. Open a PR from `develop` into `main`. Title it `release: <short summary>`.
 2. Add a label to choose the version bump. Without a label, the patch version goes up.
 
-   | Label | Example |
-   | --- | --- |
-   | (none) | `v0.1.0` → `v0.1.1` |
+   | Label           | Example             |
+   | --------------- | ------------------- |
+   | (none)          | `v0.1.0` → `v0.1.1` |
    | `release:minor` | `v0.1.0` → `v0.2.0` |
    | `release:major` | `v0.1.0` → `v1.0.0` |
 
 3. Wait for CI to pass, then merge.
 4. After the merge, two workflows run on `main`:
-   - **Deploy** applies D1 migrations and deploys the Worker to Cloudflare Workers.
+   - **Deploy** deploys the Worker to Cloudflare Workers.
    - **Release** creates the `vX.Y.Z` tag and a GitHub Release with generated release notes.
 
 ## Hotfixes
@@ -50,19 +50,26 @@ A release is a pull request from `develop` into `main`.
 Run the **Deploy** workflow from the GitHub Actions tab ("Run workflow").
 It always deploys `main`.
 
-## Database
+## Development
 
-- Schema changes go in `migrations/` as new numbered SQL files. The Deploy workflow applies them before deploying.
+| Command                   | What it does                                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Runs the Worker locally with `wrangler dev`.                                                                                            |
+| `npm run check`           | Type-checks with `tsc`, lints and checks formatting with Biome, and fails if code or config has comments (`scripts/check-comments.ts`). |
+| `npm test`                | Runs the tests with Vitest inside the Workers runtime.                                                                                  |
+| `npx biome check --write` | Fixes formatting and safe lint issues.                                                                                                  |
+
+After changing `wrangler.jsonc`, run `npm run types` and commit the updated `worker-configuration.d.ts`.
 
 ## Secrets
 
 GitHub Actions secrets:
 
-| Secret | Used by |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Deploy |
+| Secret                 | Used by |
+| ---------------------- | ------- |
+| `CLOUDFLARE_API_TOKEN` | Deploy  |
 
-`CLOUDFLARE_API_TOKEN` needs the "Edit Cloudflare Workers" template permissions plus **D1: Edit** (for `wrangler d1 migrations apply`).
+`CLOUDFLARE_API_TOKEN` needs the "Edit Cloudflare Workers" template permissions.
 
 Secrets the Worker reads at runtime are set with `npx wrangler secret put <NAME>`, not in GitHub.
 List each one here when you add it.
