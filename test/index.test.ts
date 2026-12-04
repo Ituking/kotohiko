@@ -1,7 +1,8 @@
-import { exports } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
 import { expect, test } from "vitest";
+import app from "../src/index.ts";
 
 test("unknown paths return 404", async () => {
-  const res = await exports.default.fetch("http://example.com/unknown");
+  const res = await app.request("/unknown", {}, env);
   expect(res.status).toBe(404);
 });
