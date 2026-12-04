@@ -1,0 +1,101 @@
+import { env } from "cloudflare:workers";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { forward } from "../src/forward.ts";
+import type { Tweet } from "../src/text.ts";
+
+const tweet = (id: string, overrides: Partial<Tweet> = {}): Tweet => ({
+  id_str: id,
+  full_text: `post ${id}`,
+  in_reply_to_status_id_str: null,
+  is_quote_status: false,
+  retweeted_status: null,
+  user: { id_str: "1", screen_name: "me" },
+  ...overrides,
+});
+
+let timeline: Tweet[] = [];
+let failPost = false;
+const posted: string[] = [];
+
+beforeEach(async () => {
+  timeline = [];
+  failPost = false;
+  posted.length = 0;
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM posts"),
+    env.DB.prepare("DELETE FROM state"),
+  ]);
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.startsWith("https://api.socialdata.tools/")) {
+      return Response.json({ next_cursor: null, tweets: timeline });
+    }
+    if (url.endsWith("/com.atproto.server.createSession")) {
+      return Response.json({ accessJwt: "jwt", did: "did:plc:me" });
+    }
+    if (url.endsWith("/com.atproto.repo.createRecord")) {
+      if (failPost) return new Response("down", { status: 500 });
+      const { record } = JSON.parse(String(init?.body));
+      posted.push(record.text);
+      return Response.json({
+        uri: `at://did:plc:me/app.bsky.feed.post/${posted.length}`,
+        cid: `cid${posted.length}`,
+      });
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const lastId = () =>
+  env.DB.prepare("SELECT value FROM state WHERE key = 'last_id'").first<string>(
+    "value",
+  );
+
+test("the first run only records the newest post", async () => {
+  timeline = [tweet("20"), tweet("10")];
+  await forward(env);
+  expect(posted).toEqual([]);
+  expect(await lastId()).toBe("20");
+});
+
+test("forwards new own posts oldest first and skips the rest", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [
+    tweet("40"),
+    tweet("30", { retweeted_status: {} }),
+    tweet("20"),
+    tweet("10"),
+  ];
+  await forward(env);
+
+  expect(posted).toEqual(["post 20", "post 40"]);
+  expect(await lastId()).toBe("40");
+  const { results } = await env.DB.prepare(
+    "SELECT x_id, bsky_uri FROM posts ORDER BY x_id",
+  ).all();
+  expect(results).toEqual([
+    { x_id: "20", bsky_uri: "at://did:plc:me/app.bsky.feed.post/1" },
+    { x_id: "40", bsky_uri: "at://did:plc:me/app.bsky.feed.post/2" },
+  ]);
+});
+
+test("stops at a failed post and retries it on the next run", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [tweet("30"), tweet("20"), tweet("10")];
+  failPost = true;
+  await expect(forward(env)).rejects.toThrow("Bluesky");
+  expect(await lastId()).toBe("10");
+
+  failPost = false;
+  await forward(env);
+  expect(posted).toEqual(["post 20", "post 30"]);
+  expect(await lastId()).toBe("30");
+});

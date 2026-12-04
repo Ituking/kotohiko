@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 
 export default defineConfig({
   worker: {
@@ -8,5 +8,13 @@ export default defineConfig({
     observability: {
       enabled: true,
     },
+    env: {
+      DB: bindings.d1({ name: "kotohiko" }),
+      X_USER_ID: bindings.secret(),
+      SOCIALDATA_API_KEY: bindings.secret(),
+      BSKY_HANDLE: bindings.secret(),
+      BSKY_APP_PASSWORD: bindings.secret(),
+    },
+    triggers: [triggers.scheduled({ schedule: "*/15 * * * *" })],
   },
 });

@@ -1,0 +1,11 @@
+CREATE TABLE posts (
+  x_id TEXT PRIMARY KEY,
+  bsky_uri TEXT NOT NULL,
+  bsky_cid TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
