@@ -26,13 +26,13 @@ const photo = (name: string, extra: Partial<Media> = {}): Media => ({
 });
 
 let sizes: Record<string, number> = {};
-let failImage = false;
+let imageStatus = 200;
 const fetched: string[] = [];
 const uploads: number[] = [];
 
 beforeEach(() => {
   sizes = {};
-  failImage = false;
+  imageStatus = 200;
   fetched.length = 0;
   uploads.length = 0;
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -50,7 +50,9 @@ beforeEach(() => {
     }
     if (url.startsWith("https://pbs.twimg.com/")) {
       fetched.push(url);
-      if (failImage) return new Response("gone", { status: 404 });
+      if (imageStatus !== 200) {
+        return new Response("error", { status: imageStatus });
+      }
       const size = new URL(url).searchParams.get("name") ?? "";
       return new Response(new Uint8Array(sizes[size] ?? 10), {
         headers: { "Content-Type": "image/jpeg" },
@@ -114,9 +116,15 @@ test("falls back to smaller sizes and skips photos that never fit", async () => 
   expect(await uploadImages(session, tweet([photo("b")]))).toEqual([]);
 });
 
-test("throws when a photo cannot be downloaded so the post is retried", async () => {
-  failImage = true;
+test("skips a photo that no longer exists", async () => {
+  imageStatus = 404;
+  expect(await uploadImages(session, tweet([photo("a")]))).toEqual([]);
+  expect(uploads).toEqual([]);
+});
+
+test("throws on other download errors so the post is retried", async () => {
+  imageStatus = 503;
   await expect(uploadImages(session, tweet([photo("a")]))).rejects.toThrow(
-    "Image 404",
+    "Image 503",
   );
 });

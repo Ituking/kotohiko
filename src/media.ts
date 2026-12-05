@@ -10,6 +10,10 @@ async function download(url: string) {
     const sized = new URL(url);
     sized.searchParams.set("name", size);
     const res = await fetch(sized);
+    if (res.status === 404 || res.status === 410) {
+      console.warn(`skipped missing image ${sized}`);
+      return undefined;
+    }
     if (!res.ok) throw new Error(`Image ${res.status}: ${sized}`);
     const bytes = await res.arrayBuffer();
     if (bytes.byteLength <= MAX_BYTES) {

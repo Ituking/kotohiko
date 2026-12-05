@@ -15,6 +15,7 @@ const tweet = (id: string, overrides: Partial<Tweet> = {}): Tweet => ({
 
 let timeline: Tweet[] = [];
 let failPost = false;
+let failOnce: string | undefined;
 const posted: string[] = [];
 const embeds: unknown[] = [];
 const replies: unknown[] = [];
@@ -22,6 +23,7 @@ const replies: unknown[] = [];
 beforeEach(async () => {
   timeline = [];
   failPost = false;
+  failOnce = undefined;
   posted.length = 0;
   embeds.length = 0;
   replies.length = 0;
@@ -57,8 +59,11 @@ beforeEach(async () => {
       return Response.json({ accessJwt: "jwt", did: "did:plc:me" });
     }
     if (url.endsWith("/com.atproto.repo.createRecord")) {
-      if (failPost) return new Response("down", { status: 500 });
       const { record } = JSON.parse(String(init?.body));
+      if (failPost || record.text === failOnce) {
+        failOnce = undefined;
+        return new Response("down", { status: 500 });
+      }
       posted.push(record.text);
       embeds.push(record.embed);
       replies.push(record.reply);
@@ -237,4 +242,26 @@ test("skips replies whose parent was not forwarded", async () => {
 
   expect(posted).toEqual([]);
   expect(await lastId()).toBe("40");
+});
+
+test("skips a post after three failed attempts and moves on", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [tweet("30"), tweet("20"), tweet("10")];
+  failPost = true;
+  await expect(forward(env)).rejects.toThrow("Bluesky");
+  await expect(forward(env)).rejects.toThrow("Bluesky");
+  failPost = false;
+  posted.length = 0;
+  failOnce = "post 20";
+  await forward(env);
+
+  expect(posted).toEqual(["post 30"]);
+  expect(await lastId()).toBe("30");
+  expect(
+    await env.DB.prepare(
+      "SELECT value FROM state WHERE key = 'failure'",
+    ).first(),
+  ).toBeNull();
 });
