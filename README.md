@@ -7,6 +7,10 @@ The name comes from Japanese: _koto_ (言) means "words", and _hiko_ (彦) comes
 > [!NOTE]
 > Work in progress. Text, links, photos, videos, and GIFs of your own posts and threads are forwarded, with a link card for the first link when there is no media.
 
+## Architecture
+
+![Kotohiko architecture: SocialData reads my X posts, Cron Triggers start Kotohiko on Cloudflare every 15 minutes, posts go to Bluesky, forwarded posts are recorded in D1, GitHub Actions deploys with cf, and Cloudflare Access lets only me open /api/status](docs/architecture.svg)
+
 ## How it works
 
 - Every 15 minutes, the Worker fetches your recent posts from X through [SocialData](https://socialdata.tools/) and posts the new ones to Bluesky.
