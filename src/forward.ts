@@ -1,4 +1,5 @@
 import { createPost, createSession, type Session } from "./bluesky.ts";
+import { linkCard } from "./card.ts";
 import { fetchTweetsAfter } from "./socialdata.ts";
 import { isTarget, toPost } from "./text.ts";
 
@@ -32,7 +33,9 @@ export async function forward(env: Env): Promise<void> {
       continue;
     }
     session ??= await createSession(env);
-    const { uri, cid } = await createPost(session, toPost(tweet));
+    const link = tweet.entities?.urls?.[0]?.expanded_url;
+    const card = link ? await linkCard(session, link) : undefined;
+    const { uri, cid } = await createPost(session, toPost(tweet), card);
     await env.DB.batch([
       env.DB.prepare(
         "INSERT INTO posts (x_id, bsky_uri, bsky_cid) VALUES (?1, ?2, ?3)",

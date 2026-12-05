@@ -5,7 +5,7 @@ A Cloudflare Worker that forwards your own posts on X to Bluesky.
 The name comes from Japanese: _koto_ (言) means "words", and _hiko_ (彦) comes from _yamabiko_ (山彦), the spirit of the mountains that sends your voice back as an echo. Your words, echoed on another network.
 
 > [!NOTE]
-> Work in progress. Text and links of your own posts are forwarded. Threads, images, and link cards are not yet.
+> Work in progress. Text and links of your own posts are forwarded, with a link card for the first link. Threads and images are not yet.
 
 ## How it works
 
