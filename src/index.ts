@@ -1,30 +1,12 @@
-import { env } from "cloudflare:workers";
 import { Hono } from "hono";
-import { bearerAuth } from "hono/bearer-auth";
 import { forward } from "./forward.ts";
 
 export const app = new Hono<{ Bindings: Env }>();
 
-const encoder = new TextEncoder();
-
-app.use(
-  "/api/*",
-  bearerAuth({
-    verifyToken: (token) => {
-      const given = encoder.encode(token);
-      const expected = encoder.encode(env.ADMIN_TOKEN);
-      return (
-        Boolean(env.ADMIN_TOKEN) &&
-        given.byteLength === expected.byteLength &&
-        crypto.subtle.timingSafeEqual(given, expected)
-      );
-    },
-  }),
-);
-
-app.post("/api/run", async (c) => {
-  await forward(c.env);
-  return c.json({ ok: true });
+app.use("/api/*", async (c, next) => {
+  const ctx = c.executionCtx as ExecutionContext;
+  if (!ctx.access) return c.text("Unauthorized", 401);
+  await next();
 });
 
 app.get("/api/status", async (c) => {
