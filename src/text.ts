@@ -1,3 +1,10 @@
+export type Media = {
+  type: string;
+  media_url_https: string;
+  ext_alt_text?: string | null;
+  original_info?: { width: number; height: number };
+};
+
 export type Tweet = {
   id_str: string;
   full_text: string;
@@ -5,7 +12,11 @@ export type Tweet = {
   is_quote_status: boolean;
   retweeted_status: unknown;
   user: { id_str: string; screen_name: string };
-  entities?: { urls?: { url: string; expanded_url: string }[] };
+  entities?: {
+    urls?: { url: string; expanded_url: string }[];
+    media?: Media[];
+  };
+  extended_entities?: { media?: Media[] };
 };
 
 export type Facet = {

@@ -1,7 +1,13 @@
-import { createPost, createSession, type Session } from "./bluesky.ts";
+import {
+  createPost,
+  createSession,
+  type Embed,
+  type Session,
+} from "./bluesky.ts";
 import { linkCard } from "./card.ts";
+import { uploadImages } from "./media.ts";
 import { fetchTweetsAfter } from "./socialdata.ts";
-import { isTarget, toPost } from "./text.ts";
+import { isTarget, type Tweet, toPost } from "./text.ts";
 
 const LAST_ID = "last_id";
 
@@ -9,6 +15,19 @@ function saveLastId(env: Env, id: string): D1PreparedStatement {
   return env.DB.prepare(
     "INSERT INTO state (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2",
   ).bind(LAST_ID, id);
+}
+
+async function embedFor(
+  session: Session,
+  tweet: Tweet,
+): Promise<Embed | undefined> {
+  const images = await uploadImages(session, tweet);
+  if (images.length > 0) return { $type: "app.bsky.embed.images", images };
+  const link = tweet.entities?.urls?.[0]?.expanded_url;
+  const card = link ? await linkCard(session, link) : undefined;
+  return card
+    ? { $type: "app.bsky.embed.external", external: card }
+    : undefined;
 }
 
 export async function forward(env: Env): Promise<void> {
@@ -33,9 +52,11 @@ export async function forward(env: Env): Promise<void> {
       continue;
     }
     session ??= await createSession(env);
-    const link = tweet.entities?.urls?.[0]?.expanded_url;
-    const card = link ? await linkCard(session, link) : undefined;
-    const { uri, cid } = await createPost(session, toPost(tweet), card);
+    const { uri, cid } = await createPost(
+      session,
+      toPost(tweet),
+      await embedFor(session, tweet),
+    );
     await env.DB.batch([
       env.DB.prepare(
         "INSERT INTO posts (x_id, bsky_uri, bsky_cid) VALUES (?1, ?2, ?3)",

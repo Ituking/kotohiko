@@ -44,6 +44,16 @@ export type External = {
   thumb?: Blob;
 };
 
+export type Image = {
+  image: Blob;
+  alt: string;
+  aspectRatio?: { width: number; height: number };
+};
+
+export type Embed =
+  | { $type: "app.bsky.embed.images"; images: Image[] }
+  | { $type: "app.bsky.embed.external"; external: External };
+
 export async function uploadBlob(
   session: Session,
   bytes: ArrayBuffer,
@@ -67,7 +77,7 @@ export async function uploadBlob(
 export function createPost(
   session: Session,
   post: Post,
-  card?: External,
+  embed?: Embed,
 ): Promise<{ uri: string; cid: string }> {
   return call(
     "com.atproto.repo.createRecord",
@@ -78,9 +88,7 @@ export function createPost(
         $type: "app.bsky.feed.post",
         text: post.text,
         facets: post.facets,
-        ...(card
-          ? { embed: { $type: "app.bsky.embed.external", external: card } }
-          : {}),
+        ...(embed ? { embed } : {}),
         createdAt: new Date().toISOString(),
       },
     },

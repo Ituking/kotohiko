@@ -35,6 +35,19 @@ beforeEach(async () => {
         { headers: { "Content-Type": "text/html" } },
       );
     }
+    if (url.startsWith("https://pbs.twimg.com/")) {
+      return new Response("jpg", { headers: { "Content-Type": "image/jpeg" } });
+    }
+    if (url.endsWith("/com.atproto.repo.uploadBlob")) {
+      return Response.json({
+        blob: {
+          $type: "blob",
+          ref: { $link: "bafy" },
+          mimeType: "image/jpeg",
+          size: 3,
+        },
+      });
+    }
     if (url.startsWith("https://api.socialdata.tools/")) {
       return Response.json({ next_cursor: null, tweets: timeline });
     }
@@ -135,6 +148,50 @@ test("attaches a link card for the first link in the post", async () => {
         title: "Post",
         description: "About",
       },
+    },
+  ]);
+});
+
+test("attaches photos instead of a link card", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [
+    tweet("20", {
+      full_text: "Look https://t.co/a https://t.co/img",
+      entities: {
+        urls: [
+          { url: "https://t.co/a", expanded_url: "https://blog.example/post" },
+        ],
+      },
+      extended_entities: {
+        media: [
+          {
+            type: "photo",
+            media_url_https: "https://pbs.twimg.com/media/a.jpg",
+          },
+        ],
+      },
+    }),
+    tweet("10"),
+  ];
+  await forward(env);
+
+  expect(posted).toEqual(["Look https://blog.example/post"]);
+  expect(embeds).toEqual([
+    {
+      $type: "app.bsky.embed.images",
+      images: [
+        {
+          image: {
+            $type: "blob",
+            ref: { $link: "bafy" },
+            mimeType: "image/jpeg",
+            size: 3,
+          },
+          alt: "",
+        },
+      ],
     },
   ]);
 });
