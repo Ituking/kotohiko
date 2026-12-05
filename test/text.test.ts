@@ -81,6 +81,16 @@ describe("toPost", () => {
     );
   });
 
+  test("links to the X post when asked", () => {
+    const post = toPost(tweet({ full_text: "動画です" }), {
+      linkToSource: true,
+    });
+    const source = "https://x.com/me/status/100";
+    expect(post.text).toBe(`動画です\n${source}`);
+    expect(post.facets.map((f) => f.features[0].uri)).toEqual([source]);
+    expect(toPost(tweet({}), { linkToSource: true }).text).toBe(source);
+  });
+
   test("removes media links and decodes HTML entities", () => {
     const post = toPost(
       tweet({ full_text: "A &amp; B &lt;3 https://t.co/media" }),

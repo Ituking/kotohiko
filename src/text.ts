@@ -3,6 +3,11 @@ export type Media = {
   media_url_https: string;
   ext_alt_text?: string | null;
   original_info?: { width: number; height: number };
+  video_info?: {
+    duration_millis?: number;
+    aspect_ratio?: [number, number];
+    variants: { bitrate?: number; content_type: string; url: string }[];
+  };
 };
 
 export type Tweet = {
@@ -61,7 +66,10 @@ function linkFacets(text: string, uris: string[]): Facet[] {
   return facets.sort((a, b) => a.index.byteStart - b.index.byteStart);
 }
 
-export function toPost(tweet: Tweet): Post {
+export function toPost(
+  tweet: Tweet,
+  options: { linkToSource?: boolean } = {},
+): Post {
   const urls = tweet.entities?.urls ?? [];
   let text = tweet.full_text.replace(
     new RegExp(`^(@${tweet.user.screen_name}\\s+)+`, "i"),
@@ -79,11 +87,16 @@ export function toPost(tweet: Tweet): Post {
 
   const links = urls.map((u) => u.expanded_url);
   const chars = graphemes(text);
-  if (chars.length > MAX_GRAPHEMES) {
+  if (options.linkToSource || chars.length > MAX_GRAPHEMES) {
     const source = `https://x.com/${tweet.user.screen_name}/status/${tweet.id_str}`;
-    const suffix = `…\n${source}`;
-    const kept = MAX_GRAPHEMES - graphemes(suffix).length;
-    text = chars.slice(0, kept).join("").trimEnd() + suffix;
+    const room = MAX_GRAPHEMES - graphemes(`\n${source}`).length;
+    if (chars.length > room) {
+      text = `${chars
+        .slice(0, room - 1)
+        .join("")
+        .trimEnd()}…`;
+    }
+    text = text ? `${text}\n${source}` : source;
     links.push(source);
   }
   return { text, facets: linkFacets(text, links) };
