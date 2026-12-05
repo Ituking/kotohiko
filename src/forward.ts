@@ -2,6 +2,7 @@ import {
   createPost,
   createSession,
   type Embed,
+  type Ref,
   type Reply,
   type Session,
 } from "./bluesky.ts";
@@ -11,6 +12,8 @@ import { fetchTweetsAfter } from "./socialdata.ts";
 import { isTarget, type Tweet, toPost } from "./text.ts";
 
 const LAST_ID = "last_id";
+const FAILURE = "failure";
+const MAX_ATTEMPTS = 3;
 
 function saveLastId(env: Env, id: string): D1PreparedStatement {
   return env.DB.prepare(
@@ -59,6 +62,28 @@ async function replyFor(
   };
 }
 
+async function shouldGiveUp(env: Env, id: string): Promise<boolean> {
+  const saved = await env.DB.prepare("SELECT value FROM state WHERE key = ?1")
+    .bind(FAILURE)
+    .first<string>("value");
+  const last: { id: string; count: number } | null = saved
+    ? JSON.parse(saved)
+    : null;
+  const count = last?.id === id ? last.count + 1 : 1;
+  if (count >= MAX_ATTEMPTS) {
+    await env.DB.prepare("DELETE FROM state WHERE key = ?1")
+      .bind(FAILURE)
+      .run();
+    return true;
+  }
+  await env.DB.prepare(
+    "INSERT INTO state (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = ?2",
+  )
+    .bind(FAILURE, JSON.stringify({ id, count }))
+    .run();
+  return false;
+}
+
 export async function forward(env: Env): Promise<void> {
   const lastId = await env.DB.prepare("SELECT value FROM state WHERE key = ?1")
     .bind(LAST_ID)
@@ -82,12 +107,24 @@ export async function forward(env: Env): Promise<void> {
       continue;
     }
     session ??= await createSession(env);
-    const { uri, cid } = await createPost(
-      session,
-      toPost(tweet),
-      await embedFor(session, tweet),
-      reply,
-    );
+    let created: Ref;
+    try {
+      created = await createPost(
+        session,
+        toPost(tweet),
+        await embedFor(session, tweet),
+        reply,
+      );
+    } catch (error) {
+      if (!(await shouldGiveUp(env, tweet.id_str))) throw error;
+      console.error(
+        `skipped ${tweet.id_str} after ${MAX_ATTEMPTS} failed attempts`,
+        error,
+      );
+      await saveLastId(env, tweet.id_str).run();
+      continue;
+    }
+    const { uri, cid } = created;
     const root = reply?.root ?? { uri, cid };
     await env.DB.batch([
       env.DB.prepare(
