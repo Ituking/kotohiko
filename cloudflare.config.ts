@@ -14,6 +14,7 @@ export default defineConfig({
       SOCIALDATA_API_KEY: bindings.secret(),
       BSKY_HANDLE: bindings.secret(),
       BSKY_APP_PASSWORD: bindings.secret(),
+      ADMIN_TOKEN: bindings.secret(),
     },
     triggers: [triggers.scheduled({ schedule: "*/15 * * * *" })],
   },
