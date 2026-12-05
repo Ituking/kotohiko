@@ -16,14 +16,12 @@ The name comes from Japanese: _koto_ (言) means "words", and _hiko_ (彦) comes
 - On the first run it does not forward old posts. It starts from your latest post at that time.
 - The forwarded posts are recorded in D1, so each post is forwarded only once.
 
-## HTTP API
+## Status page
 
-Both endpoints need the header `Authorization: Bearer <ADMIN_TOKEN>`.
+`GET /api/status` returns the last seen X post ID, the number of forwarded posts, and the latest five.
 
-| Endpoint          | What it does                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------ |
-| `POST /api/run`   | Runs the forwarding now, without waiting for the next 15-minute run.                 |
-| `GET /api/status` | Returns the last seen X post ID, the number of forwarded posts, and the latest five. |
+It is protected by [Cloudflare Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/). Open it in a browser and sign in. Requests that did not pass Access get `401`.
+To set it up, open the Worker in the Cloudflare dashboard, go to **Access**, select **Protect this Worker behind Access** with **All traffic**, and allow only your own email address.
 
 ## Stack
 

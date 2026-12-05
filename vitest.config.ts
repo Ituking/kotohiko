@@ -12,7 +12,6 @@ export default defineConfig({
           SOCIALDATA_API_KEY: "socialdata-key",
           BSKY_HANDLE: "me.bsky.social",
           BSKY_APP_PASSWORD: "app-password",
-          ADMIN_TOKEN: "admin-token",
         },
       },
     })),

@@ -90,12 +90,11 @@ GitHub Actions variables:
 
 Secrets the Worker reads at runtime are set with `npx wrangler secret put <NAME> --name kotohiko`, not in GitHub. `cf` cannot set a single secret yet.
 
-| Secret               | Value                                                                   |
-| -------------------- | ----------------------------------------------------------------------- |
-| `X_USER_ID`          | Your numeric X user ID                                                  |
-| `SOCIALDATA_API_KEY` | Your [SocialData](https://socialdata.tools/) API key                    |
-| `BSKY_HANDLE`        | Your Bluesky handle, e.g. `you.bsky.social`                             |
-| `BSKY_APP_PASSWORD`  | A Bluesky [app password](https://bsky.app/settings/app-passwords)       |
-| `ADMIN_TOKEN`        | A long random string for the HTTP API, e.g. from `openssl rand -hex 32` |
+| Secret               | Value                                                             |
+| -------------------- | ----------------------------------------------------------------- |
+| `X_USER_ID`          | Your numeric X user ID                                            |
+| `SOCIALDATA_API_KEY` | Your [SocialData](https://socialdata.tools/) API key              |
+| `BSKY_HANDLE`        | Your Bluesky handle, e.g. `you.bsky.social`                       |
+| `BSKY_APP_PASSWORD`  | A Bluesky [app password](https://bsky.app/settings/app-passwords) |
 
 List each new one here when you add it.
