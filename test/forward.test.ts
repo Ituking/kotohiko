@@ -17,12 +17,14 @@ let timeline: Tweet[] = [];
 let failPost = false;
 const posted: string[] = [];
 const embeds: unknown[] = [];
+const replies: unknown[] = [];
 
 beforeEach(async () => {
   timeline = [];
   failPost = false;
   posted.length = 0;
   embeds.length = 0;
+  replies.length = 0;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM posts"),
     env.DB.prepare("DELETE FROM state"),
@@ -59,6 +61,7 @@ beforeEach(async () => {
       const { record } = JSON.parse(String(init?.body));
       posted.push(record.text);
       embeds.push(record.embed);
+      replies.push(record.reply);
       return Response.json({
         uri: `at://did:plc:me/app.bsky.feed.post/${posted.length}`,
         cid: `cid${posted.length}`,
@@ -194,4 +197,44 @@ test("attaches photos instead of a link card", async () => {
       ],
     },
   ]);
+});
+
+const reply = (id: string, parent: string, overrides: Partial<Tweet> = {}) =>
+  tweet(id, {
+    full_text: `@me post ${id}`,
+    in_reply_to_status_id_str: parent,
+    in_reply_to_user_id_str: "1",
+    ...overrides,
+  });
+
+test("forwards replies to my own posts as a Bluesky thread", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [reply("40", "30"), reply("30", "20"), tweet("20"), tweet("10")];
+  await forward(env);
+
+  const first = { uri: "at://did:plc:me/app.bsky.feed.post/1", cid: "cid1" };
+  const second = { uri: "at://did:plc:me/app.bsky.feed.post/2", cid: "cid2" };
+  expect(posted).toEqual(["post 20", "post 30", "post 40"]);
+  expect(replies).toEqual([
+    undefined,
+    { root: first, parent: first },
+    { root: first, parent: second },
+  ]);
+});
+
+test("skips replies whose parent was not forwarded", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [
+    reply("40", "5"),
+    reply("30", "10", { in_reply_to_user_id_str: "2" }),
+    tweet("10"),
+  ];
+  await forward(env);
+
+  expect(posted).toEqual([]);
+  expect(await lastId()).toBe("40");
 });

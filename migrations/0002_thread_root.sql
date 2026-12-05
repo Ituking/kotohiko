@@ -1,0 +1,2 @@
+ALTER TABLE posts ADD COLUMN root_uri TEXT;
+ALTER TABLE posts ADD COLUMN root_cid TEXT;
