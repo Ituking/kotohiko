@@ -10,6 +10,7 @@ import { linkCard } from "./card.ts";
 import { uploadImages } from "./media.ts";
 import { fetchTweetsAfter } from "./socialdata.ts";
 import { isTarget, type Tweet, toPost } from "./text.ts";
+import { findVideo, uploadVideo } from "./video.ts";
 
 const LAST_ID = "last_id";
 const FAILURE = "failure";
@@ -24,7 +25,9 @@ function saveLastId(env: Env, id: string): D1PreparedStatement {
 async function embedFor(
   session: Session,
   tweet: Tweet,
-): Promise<Embed | undefined> {
+): Promise<Embed | "unavailable" | undefined> {
+  const video = findVideo(tweet);
+  if (video) return (await uploadVideo(session, tweet, video)) ?? "unavailable";
   const images = await uploadImages(session, tweet);
   if (images.length > 0) return { $type: "app.bsky.embed.images", images };
   const link = tweet.entities?.urls?.[0]?.expanded_url;
@@ -109,10 +112,11 @@ export async function forward(env: Env): Promise<void> {
     session ??= await createSession(env);
     let created: Ref;
     try {
+      const embed = await embedFor(session, tweet);
       created = await createPost(
         session,
-        toPost(tweet),
-        await embedFor(session, tweet),
+        toPost(tweet, { linkToSource: embed === "unavailable" }),
+        embed === "unavailable" ? undefined : embed,
         reply,
       );
     } catch (error) {

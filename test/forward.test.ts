@@ -265,3 +265,28 @@ test("skips a post after three failed attempts and moves on", async () => {
     ).first(),
   ).toBeNull();
 });
+
+test("links to the X post when a video cannot be forwarded", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [
+    tweet("20", {
+      full_text: "Long video https://t.co/vid",
+      extended_entities: {
+        media: [
+          {
+            type: "video",
+            media_url_https: "https://pbs.twimg.com/thumb.jpg",
+            video_info: { duration_millis: 600_000, variants: [] },
+          },
+        ],
+      },
+    }),
+    tweet("10"),
+  ];
+  await forward(env);
+
+  expect(posted).toEqual(["Long video\nhttps://x.com/me/status/20"]);
+  expect(embeds).toEqual([undefined]);
+});
