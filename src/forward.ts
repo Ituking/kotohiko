@@ -96,6 +96,19 @@ export async function forward(env: Env): Promise<void> {
     return;
   }
 
+  try {
+    await forwardTweets(env, tweets);
+  } catch (error) {
+    if (!isSubrequestLimit(error)) throw error;
+    console.warn("reached the subrequest limit, continuing next run", error);
+  }
+}
+
+function isSubrequestLimit(error: unknown): boolean {
+  return error instanceof Error && /too many subrequests/i.test(error.message);
+}
+
+async function forwardTweets(env: Env, tweets: Tweet[]): Promise<void> {
   let session: Session | undefined;
   for (const tweet of tweets) {
     const posted = await env.DB.prepare("SELECT 1 FROM posts WHERE x_id = ?1")
@@ -116,6 +129,7 @@ export async function forward(env: Env): Promise<void> {
         reply,
       );
     } catch (error) {
+      if (isSubrequestLimit(error)) throw error;
       if (!(await shouldGiveUp(env, tweet.id_str))) throw error;
       console.error(
         `skipped ${tweet.id_str} after ${MAX_ATTEMPTS} failed attempts`,
