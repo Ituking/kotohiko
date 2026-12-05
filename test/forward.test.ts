@@ -16,6 +16,7 @@ const tweet = (id: string, overrides: Partial<Tweet> = {}): Tweet => ({
 let timeline: Tweet[] = [];
 let failPost = false;
 let failOnce: string | undefined;
+let limitOnce: string | undefined;
 const posted: string[] = [];
 const embeds: unknown[] = [];
 const replies: unknown[] = [];
@@ -24,6 +25,7 @@ beforeEach(async () => {
   timeline = [];
   failPost = false;
   failOnce = undefined;
+  limitOnce = undefined;
   posted.length = 0;
   embeds.length = 0;
   replies.length = 0;
@@ -60,6 +62,10 @@ beforeEach(async () => {
     }
     if (url.endsWith("/com.atproto.repo.createRecord")) {
       const { record } = JSON.parse(String(init?.body));
+      if (record.text === limitOnce) {
+        limitOnce = undefined;
+        throw new Error("Too many subrequests by single Worker invocation.");
+      }
       if (failPost || record.text === failOnce) {
         failOnce = undefined;
         return new Response("down", { status: 500 });
@@ -289,4 +295,24 @@ test("links to the X post when a video cannot be forwarded", async () => {
 
   expect(posted).toEqual(["Long video\nhttps://x.com/me/status/20"]);
   expect(embeds).toEqual([undefined]);
+});
+
+test("stops at the subrequest limit without counting a failure", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [tweet("30"), tweet("20"), tweet("10")];
+  limitOnce = "post 30";
+  await forward(env);
+  expect(posted).toEqual(["post 20"]);
+  expect(await lastId()).toBe("20");
+  expect(
+    await env.DB.prepare(
+      "SELECT value FROM state WHERE key = 'failure'",
+    ).first(),
+  ).toBeNull();
+
+  await forward(env);
+  expect(posted).toEqual(["post 20", "post 30"]);
+  expect(await lastId()).toBe("30");
 });
