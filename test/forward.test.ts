@@ -16,17 +16,25 @@ const tweet = (id: string, overrides: Partial<Tweet> = {}): Tweet => ({
 let timeline: Tweet[] = [];
 let failPost = false;
 const posted: string[] = [];
+const embeds: unknown[] = [];
 
 beforeEach(async () => {
   timeline = [];
   failPost = false;
   posted.length = 0;
+  embeds.length = 0;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM posts"),
     env.DB.prepare("DELETE FROM state"),
   ]);
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input instanceof Request ? input.url : input);
+    if (url === "https://blog.example/post") {
+      return new Response(
+        '<meta property="og:title" content="Post"><meta property="og:description" content="About">',
+        { headers: { "Content-Type": "text/html" } },
+      );
+    }
     if (url.startsWith("https://api.socialdata.tools/")) {
       return Response.json({ next_cursor: null, tweets: timeline });
     }
@@ -37,6 +45,7 @@ beforeEach(async () => {
       if (failPost) return new Response("down", { status: 500 });
       const { record } = JSON.parse(String(init?.body));
       posted.push(record.text);
+      embeds.push(record.embed);
       return Response.json({
         uri: `at://did:plc:me/app.bsky.feed.post/${posted.length}`,
         cid: `cid${posted.length}`,
@@ -98,4 +107,34 @@ test("stops at a failed post and retries it on the next run", async () => {
   await forward(env);
   expect(posted).toEqual(["post 20", "post 30"]);
   expect(await lastId()).toBe("30");
+});
+
+test("attaches a link card for the first link in the post", async () => {
+  timeline = [tweet("10")];
+  await forward(env);
+
+  timeline = [
+    tweet("20", {
+      full_text: "New post https://t.co/a",
+      entities: {
+        urls: [
+          { url: "https://t.co/a", expanded_url: "https://blog.example/post" },
+        ],
+      },
+    }),
+    tweet("10"),
+  ];
+  await forward(env);
+
+  expect(posted).toEqual(["New post https://blog.example/post"]);
+  expect(embeds).toEqual([
+    {
+      $type: "app.bsky.embed.external",
+      external: {
+        uri: "https://blog.example/post",
+        title: "Post",
+        description: "About",
+      },
+    },
+  ]);
 });

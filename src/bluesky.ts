@@ -30,9 +30,44 @@ export function createSession(env: Env): Promise<Session> {
   });
 }
 
+export type Blob = {
+  $type: "blob";
+  ref: { $link: string };
+  mimeType: string;
+  size: number;
+};
+
+export type External = {
+  uri: string;
+  title: string;
+  description: string;
+  thumb?: Blob;
+};
+
+export async function uploadBlob(
+  session: Session,
+  bytes: ArrayBuffer,
+  mimeType: string,
+): Promise<Blob> {
+  const res = await fetch(`${SERVICE}/com.atproto.repo.uploadBlob`, {
+    method: "POST",
+    headers: {
+      "Content-Type": mimeType,
+      Authorization: `Bearer ${session.accessJwt}`,
+    },
+    body: bytes,
+  });
+  if (!res.ok) {
+    throw new Error(`Bluesky uploadBlob ${res.status}: ${await res.text()}`);
+  }
+  const { blob } = await res.json<{ blob: Blob }>();
+  return blob;
+}
+
 export function createPost(
   session: Session,
   post: Post,
+  card?: External,
 ): Promise<{ uri: string; cid: string }> {
   return call(
     "com.atproto.repo.createRecord",
@@ -43,6 +78,9 @@ export function createPost(
         $type: "app.bsky.feed.post",
         text: post.text,
         facets: post.facets,
+        ...(card
+          ? { embed: { $type: "app.bsky.embed.external", external: card } }
+          : {}),
         createdAt: new Date().toISOString(),
       },
     },
