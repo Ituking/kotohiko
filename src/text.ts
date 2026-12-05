@@ -9,6 +9,7 @@ export type Tweet = {
   id_str: string;
   full_text: string;
   in_reply_to_status_id_str: string | null;
+  in_reply_to_user_id_str?: string | null;
   is_quote_status: boolean;
   retweeted_status: unknown;
   user: { id_str: string; screen_name: string };
@@ -35,7 +36,8 @@ export function isTarget(tweet: Tweet, userId: string): boolean {
     tweet.user.id_str === userId &&
     !tweet.retweeted_status &&
     !tweet.is_quote_status &&
-    !tweet.in_reply_to_status_id_str
+    (!tweet.in_reply_to_status_id_str ||
+      tweet.in_reply_to_user_id_str === userId)
   );
 }
 
@@ -61,7 +63,10 @@ function linkFacets(text: string, uris: string[]): Facet[] {
 
 export function toPost(tweet: Tweet): Post {
   const urls = tweet.entities?.urls ?? [];
-  let text = tweet.full_text;
+  let text = tweet.full_text.replace(
+    new RegExp(`^(@${tweet.user.screen_name}\\s+)+`, "i"),
+    "",
+  );
   for (const { url, expanded_url } of urls) {
     text = text.replaceAll(url, expanded_url);
   }

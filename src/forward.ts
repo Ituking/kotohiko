@@ -2,6 +2,7 @@ import {
   createPost,
   createSession,
   type Embed,
+  type Reply,
   type Session,
 } from "./bluesky.ts";
 import { linkCard } from "./card.ts";
@@ -30,6 +31,34 @@ async function embedFor(
     : undefined;
 }
 
+type Row = {
+  bsky_uri: string;
+  bsky_cid: string;
+  root_uri: string | null;
+  root_cid: string | null;
+};
+
+async function replyFor(
+  env: Env,
+  tweet: Tweet,
+): Promise<Reply | null | undefined> {
+  const parentId = tweet.in_reply_to_status_id_str;
+  if (!parentId) return undefined;
+  const parent = await env.DB.prepare(
+    "SELECT bsky_uri, bsky_cid, root_uri, root_cid FROM posts WHERE x_id = ?1",
+  )
+    .bind(parentId)
+    .first<Row>();
+  if (!parent) return null;
+  return {
+    root: {
+      uri: parent.root_uri ?? parent.bsky_uri,
+      cid: parent.root_cid ?? parent.bsky_cid,
+    },
+    parent: { uri: parent.bsky_uri, cid: parent.bsky_cid },
+  };
+}
+
 export async function forward(env: Env): Promise<void> {
   const lastId = await env.DB.prepare("SELECT value FROM state WHERE key = ?1")
     .bind(LAST_ID)
@@ -47,7 +76,8 @@ export async function forward(env: Env): Promise<void> {
     const posted = await env.DB.prepare("SELECT 1 FROM posts WHERE x_id = ?1")
       .bind(tweet.id_str)
       .first();
-    if (!isTarget(tweet, env.X_USER_ID) || posted) {
+    const reply = await replyFor(env, tweet);
+    if (!isTarget(tweet, env.X_USER_ID) || posted || reply === null) {
       await saveLastId(env, tweet.id_str).run();
       continue;
     }
@@ -56,11 +86,13 @@ export async function forward(env: Env): Promise<void> {
       session,
       toPost(tweet),
       await embedFor(session, tweet),
+      reply,
     );
+    const root = reply?.root ?? { uri, cid };
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO posts (x_id, bsky_uri, bsky_cid) VALUES (?1, ?2, ?3)",
-      ).bind(tweet.id_str, uri, cid),
+        "INSERT INTO posts (x_id, bsky_uri, bsky_cid, root_uri, root_cid) VALUES (?1, ?2, ?3, ?4, ?5)",
+      ).bind(tweet.id_str, uri, cid, root.uri, root.cid),
       saveLastId(env, tweet.id_str),
     ]);
   }
